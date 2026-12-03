@@ -26,6 +26,8 @@ export default function Home() {
   const [feedCity, setFeedCity] = useState("");
   const [selectedService, setSelectedService] = useState("Haircut");
   const [topRated, setTopRated] = useState([]);
+  const [topRatedError, setTopRatedError] = useState("");
+  const [feedError, setFeedError] = useState("");
   const [nearbySalons, setNearbySalons] = useState([]);
   const [isTopRatedLoading, setIsTopRatedLoading] = useState(true);
   const [isFeedLoading, setIsFeedLoading] = useState(true);
@@ -39,12 +41,13 @@ export default function Home() {
   useEffect(() => {
     fetchSalons({ limit: 8 })
       .then((res) => setTopRated(res.data))
-      .catch(() => setTopRated([]))
+      .catch((err) => { setTopRated([]); setTopRatedError(err.message); })
       .finally(() => setIsTopRatedLoading(false));
   }, []);
 
   useEffect(() => {
     setIsFeedLoading(true);
+    setFeedError("");
     setPage(1);
     fetchSalons({ city: feedCity, service: selectedService, page: 1, limit: PAGE_SIZE })
       .then((res) => {
@@ -52,7 +55,8 @@ export default function Home() {
         setTotal(res.pagination.total);
         setHasMore(res.pagination.page * res.pagination.limit < res.pagination.total);
       })
-      .catch(() => {
+      .catch((err) => {
+        setFeedError(err.message);
         setNearbySalons([]);
         setTotal(0);
         setHasMore(false);
@@ -76,6 +80,7 @@ export default function Home() {
           setTotal(res.pagination.total);
           setHasMore(res.pagination.page * res.pagination.limit < res.pagination.total);
         })
+        .catch((err) => { setFeedError(err.message); setHasMore(false); })
         .finally(() => setIsLoadingMore(false));
     });
 
@@ -201,6 +206,8 @@ export default function Home() {
 
         {isFeedLoading ? (
           <LoadingSpinner label="Finding nearby salons..." />
+        ) : feedError ? (
+          <p role="alert" className="py-8 text-center text-clay">{feedError}</p>
         ) : nearbySalons.length === 0 ? (
           <EmptyState
             title="No salons found"
@@ -232,6 +239,8 @@ export default function Home() {
 
         {isTopRatedLoading ? (
           <LoadingSpinner label="Finding great salons..." />
+        ) : topRatedError ? (
+          <p role="alert" className="py-8 text-center text-clay">{topRatedError}</p>
         ) : (
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {topRated.map((salon) => (

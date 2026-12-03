@@ -24,6 +24,7 @@ const SERVICE_OPTIONS = [
 export default function Search() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [salons, setSalons] = useState([]);
+  const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [page, setPage] = useState(1);
@@ -42,6 +43,7 @@ export default function Search() {
 
   useEffect(() => {
     setIsLoading(true);
+    setError("");
     setPage(1);
     fetchSalons({ city, area, q, service, category, priceLevel, minRating, page: 1, limit: PAGE_SIZE })
       .then((res) => {
@@ -49,7 +51,8 @@ export default function Search() {
         setTotal(res.pagination.total);
         setHasMore(res.pagination.page * res.pagination.limit < res.pagination.total);
       })
-      .catch(() => {
+      .catch((err) => {
+        setError(err.message);
         setSalons([]);
         setTotal(0);
         setHasMore(false);
@@ -73,6 +76,7 @@ export default function Search() {
           setTotal(res.pagination.total);
           setHasMore(res.pagination.page * res.pagination.limit < res.pagination.total);
         })
+        .catch((err) => { setError(err.message); setHasMore(false); })
         .finally(() => setIsLoadingMore(false));
     });
 
@@ -154,6 +158,8 @@ export default function Search() {
 
       {isLoading ? (
         <LoadingSpinner />
+      ) : error ? (
+        <p role="alert" className="py-8 text-center text-clay">{error}</p>
       ) : salons.length === 0 ? (
         <EmptyState
           title="No salons match those filters"

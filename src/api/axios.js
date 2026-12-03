@@ -13,6 +13,7 @@ const baseURL =
 const api = axios.create({
   baseURL,
   withCredentials: true,
+  timeout: 15000,
 });
 
 // Attach the JWT (stored by the auth store in localStorage) to every request.
@@ -29,7 +30,12 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const message =
-      error.response?.data?.message || error.message || "Something went wrong. Please try again.";
+      error.response?.data?.message ||
+      (error.code === "ECONNABORTED"
+        ? "The server took too long to respond. Please try again."
+        : error.code === "ERR_NETWORK"
+          ? "Cannot reach the server. Please check your connection and that the API is running."
+          : error.message) || "Something went wrong. Please try again.";
     return Promise.reject(new Error(message));
   }
 );

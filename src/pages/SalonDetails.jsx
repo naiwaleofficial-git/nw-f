@@ -20,19 +20,25 @@ export default function SalonDetails() {
   const [barbers, setBarbers] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    let active = true;
     setIsLoading(true);
+    setError("");
     Promise.all([fetchSalon(id), fetchServices(id), fetchBarbers(id), fetchReviews(id)])
       .then(([s, sv, b, r]) => {
+        if (!active) return;
         setSalon(s.data);
         setServices(sv.data);
         setBarbers(b.data);
         setReviews(r.data);
       })
-      .catch((err) => toast.error(err.message))
-      .finally(() => setIsLoading(false));
-  }, [id]);
+      .catch((err) => { if (active) setError(err.message); })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, [id, attempt]);
 
   const handleFavorite = async () => {
     if (!isAuthenticated) return toast.error("Log in to save favorites");
@@ -45,6 +51,12 @@ export default function SalonDetails() {
   };
 
   if (isLoading) return <LoadingSpinner label="Loading salon..." />;
+  if (error) return (
+    <div className="py-16 text-center">
+      <p role="alert" className="text-clay">{error}</p>
+      <button className="btn-secondary mt-4" onClick={() => setAttempt((value) => value + 1)}>Try again</button>
+    </div>
+  );
   if (!salon) return <p className="py-16 text-center text-ink-soft">Salon not found.</p>;
 
   const grouped = services.reduce((acc, s) => {
